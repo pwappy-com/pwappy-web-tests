@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
     testDir: '.',
-    testMatch: 'models-and-points.spec.ts',
+    testMatch: ['models-and-points.spec.ts', 'model-picker.spec.ts'],
     fullyParallel: false,
     workers: 1,
     retries: 0,

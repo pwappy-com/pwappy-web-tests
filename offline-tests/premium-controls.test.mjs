@@ -71,7 +71,7 @@ test('Premium AI persists supported settings without rendering temperature for t
     const snapshot = read('../tests/specs/premium/snapshot-and-aiagent.spec.ts');
     // Keep the independent native-range fixture; the AI setting itself was removed.
     assert.match(helper, /range\.evaluate\(\(el: HTMLInputElement\) => el\.valueAsNumber\)/);
-    for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-argon', 'gemini-4-neon']) {
+    for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-carbon', 'gemini-4-neon']) {
         assert.ok(spec.includes("'" + model + "'"));
     }
     assert.equal(spec.split(`locator('input[type="range"]')).toHaveCount(0)`).length - 1, 2);
@@ -80,7 +80,7 @@ test('Premium AI persists supported settings without rendering temperature for t
         assert.ok(spec.includes(marker));
     }
     assert.doesNotMatch(spec, /Math\.random|targetTemp|dispatchEvent/);
-    assert.ok(flow.includes("selectOption('gemini-4-argon')"));
+    assert.ok(flow.includes("selectOption('gemini-4-carbon')"));
     assert.ok(snapshot.includes("toHaveValue('gemini-3.8-flash')"));
 });
 test('restore is one native confirmation attempt, with persistent success and menu oracles intact', () => {
