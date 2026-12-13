@@ -50,7 +50,7 @@ const test = base.extend<EditorFixtures>({
 export const PREMIUM_GEMINI_MODELS = [
     'gemini-3.8-flash',
     'gemini-3.5-flash-lite',
-    'gemini-4-argon',
+    'gemini-4-carbon',
     'gemini-4-neon',
     'gemini-4-hydrogen',
 ] as const;
@@ -166,7 +166,7 @@ test.describe('AI設定の永続化テスト', () => {
             const select = modal.locator('#agent-model-select');
             await expectPremiumGeminiChoices(select);
             targetModel = (await select.inputValue()) === 'gemini-4-neon'
-                ? 'gemini-4-argon' : 'gemini-4-neon';
+                ? 'gemini-4-carbon' : 'gemini-4-neon';
             await select.selectOption(targetModel);
             await expect(select).toHaveValue(targetModel);
             const maxHistoryInput = modal.locator('#max-history-input');

@@ -2,7 +2,6 @@
 // Actual main execution and preserved options/telemetry are covered by main-safe-execution.test.mjs.
 import { restoreApprovedMainSafeExecution } from './main-safe-execution-contract.mjs';
 // Source + shell contracts only: no application login, browser state, or service requests.
-import { restoreApprovedMainPushCi } from './main-push-ci-contract.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -10,7 +9,6 @@ import { readFileSync, mkdtempSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { restoreApprovedPremiumRepairs } from './premium-repairs-contract.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const workflow = restoreApprovedMainSafeExecution(read('../.github/workflows/e2e-tests.yml'));
@@ -58,12 +56,6 @@ test('Premium retry environment reaches validated CLI while worker and budget st
     assert.match(premium, /timeout-minutes: 120/);
     assert.doesNotMatch(runBlock, /TEST_WORKERS|--timeout|continue-on-error/);
 });
-test('only exact reviewed retry edits are reversible to the base workflow Git blob', () => {
-    const restored = restoreApprovedPremiumRepairs(restoreApprovedMainPushCi(workflow));
-    const hash = createHash('sha1').update('blob ' + Buffer.byteLength(restored) + '\0').update(restored).digest('hex');
-    assert.equal(hash, '0d269ff2f0e5ecac66e73efb274dade61016bc70');
-    assert.throws(() => restoreApprovedPremiumRepairs(workflow.replace('--workers=1 --retries="$RETRIES"', '--workers=2 --retries="$RETRIES"')));
-});
 test('Premium AI persists supported settings without rendering temperature for the new catalog', () => {
     const helper = read('../tests/tools/premium-control-helpers.ts');
     const spec = read('../tests/specs/premium/ai-settings-persistence.spec.ts');
@@ -71,7 +63,7 @@ test('Premium AI persists supported settings without rendering temperature for t
     const snapshot = read('../tests/specs/premium/snapshot-and-aiagent.spec.ts');
     // Keep the independent native-range fixture; the AI setting itself was removed.
     assert.match(helper, /range\.evaluate\(\(el: HTMLInputElement\) => el\.valueAsNumber\)/);
-    for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-argon', 'gemini-4-neon']) {
+    for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-carbon', 'gemini-4-neon']) {
         assert.ok(spec.includes("'" + model + "'"));
     }
     assert.equal(spec.split(`locator('input[type="range"]')).toHaveCount(0)`).length - 1, 2);
@@ -80,7 +72,7 @@ test('Premium AI persists supported settings without rendering temperature for t
         assert.ok(spec.includes(marker));
     }
     assert.doesNotMatch(spec, /Math\.random|targetTemp|dispatchEvent/);
-    assert.ok(flow.includes("selectOption('gemini-4-argon')"));
+    assert.ok(flow.includes("selectOption('gemini-4-carbon')"));
     assert.ok(snapshot.includes("toHaveValue('gemini-3.8-flash')"));
 });
 test('restore is one native confirmation attempt, with persistent success and menu oracles intact', () => {

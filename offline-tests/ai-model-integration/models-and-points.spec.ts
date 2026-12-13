@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen'];
+const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-carbon', 'gemini-4-neon', 'gemini-4-hydrogen'];
 const balancePath = '/read/v1/pwappy-points';
 const historyPath = '/read/v1/point-history';
 const apiPaths = new Set([
@@ -63,7 +63,7 @@ async function openFixture(context: BrowserContext, page: Page) {
         if (localStorage.getItem('pwappy_ai_config_v1')) return;
         localStorage.setItem('pwappy_ai_config_v1', JSON.stringify({
             coder: {model: 'gemini-2.5-flash', temperature: '0.7', useOnsenUI: false},
-            agent: {architectModel: 'gemini-2.5-pro', documentationModel: 'gemini-2.5-pro', executionMode: 'auto'},
+            agent: {architectModel: 'gemini-4-argon', documentationModel: 'gemini-4-argon', executionMode: 'auto'},
         }));
     });
 
@@ -110,13 +110,14 @@ test('Coding keeps the selected model after reload and records the actual points
     expect(await select.locator('option').evaluateAll(items => items.map(i => (i as HTMLOptionElement).value))).toEqual(models);
     await expect(select).toHaveValue(models[1]);
     await expect(coder.locator('#setting-window input[type="range"]')).toHaveCount(0);
-    await select.selectOption(models[3]);
+    await select.selectOption(models[2]);
     await coder.getByRole('button', {name: '設定を適用して戻る'}).click();
-    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pwappy_ai_config_v1')!).coder.model)).toBe(models[3]);
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pwappy_ai_config_v1')!).coder.model)).toBe(models[2]);
     await page.reload();
     await page.getByRole('button', {name: 'Coding', exact: true}).click();
     await coder.locator('#setting-btn').click();
-    await expect(select).toHaveValue(models[3]);
+    await expect(select).toHaveValue(models[2]);
+    await expect(select.locator('option:checked')).toHaveText('Gemini 4 Carbon');
     await coder.getByRole('button', {name: '設定を適用して戻る'}).click();
     await coder.locator('#user-input').fill('Return a local deterministic script');
     const earlierResponses = await coder.locator('code-display').count();
@@ -125,16 +126,16 @@ test('Coding keeps the selected model after reload and records the actual points
     const coding = await codingPost;
     expect(coding.status(), await coding.text()).toBe(200);
     const codingPayload = requestPayload(coding.request().postDataJSON());
-    expect(codingPayload.aiModel).toBe(models[3]);
+    expect(codingPayload.aiModel).toBe(models[2]);
     expect(codingPayload).not.toHaveProperty('temperature');
     await expect.poll(async () => (await ledger()).length, {timeout: 25000}).toBe(before + 1);
     await expect(coder.locator('code-display')).toHaveCount(earlierResponses + 1);
     await expect(coder.locator('code-display').getByText('pwappyFixtureResult', {exact: false}).first()).toBeVisible();
     const afterCoding = await balance();
-    expect(start - afterCoding).toBe(233);
+    expect(start - afterCoding).toBe(310);
     expect(Number((await ledger())[0].points)).toBe(afterCoding - start);
 
-    await expectHistoryUI(page, afterCoding, before + 1, -233);
+    await expectHistoryUI(page, afterCoding, before + 1, -310);
     expect(errors).toEqual([]);
 });
 
@@ -147,8 +148,9 @@ test('Agent sends the selected model and records the actual points used', async 
     await agent.locator('.settings-btn').click();
     const agentSelect = agent.locator('#agent-model-select');
     expect(await agentSelect.locator('option').evaluateAll(items => items.map(i => (i as HTMLOptionElement).value))).toEqual(models);
-    await expect(agentSelect).toHaveValue(models[0]);
-    await agentSelect.selectOption(models[2]);
+    await expect(agentSelect).toHaveValue(models[2]);
+    await expect(agentSelect.locator('option:checked')).toHaveText('Gemini 4 Carbon');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pwappy_ai_config_v1')!).agent.documentationModel)).toBe(models[2]);
     await agent.getByRole('button', {name: '設定を保存'}).click();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pwappy_ai_config_v1')!).agent.architectModel)).toBe(models[2]);
     await agent.locator('.user-input').fill('Create a simple local sample app');
